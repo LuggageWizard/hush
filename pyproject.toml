@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hush-screens"
+version = "0.1.0"
+description = "Black out every monitor while automations keep running; only a real click or key press wakes the screens."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "LuggageWizard" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["screen", "blackout", "overlay", "automation", "monitor", "privacy"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Environment :: Win32 (MS Windows)",
+    "Topic :: Desktop Environment",
+]
+
+[project.urls]
+Homepage = "https://luggagewizard.github.io/hush/"
+Source = "https://github.com/LuggageWizard/hush"
+
+[project.scripts]
+hush = "hush.cli:main"
+
+[project.gui-scripts]
+hush-window = "hush.cli:gui_main"
+
+[tool.setuptools.packages.find]
+include = ["hush*"]
+
+[tool.setuptools.package-data]
+hush = ["assets/*"]

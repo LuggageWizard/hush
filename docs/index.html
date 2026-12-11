@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hush: black out every screen while automations keep running</title>
+<meta name="description" content="Hush is a free Windows app that blacks out every monitor while your automations keep running. Only a real click or key press wakes the screens.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Hush">
+<meta property="og:description" content="Black out every screen. Your automations keep running.">
+<meta property="og:image" content="icon-256.png">
+<style>
+  :root { --bg:#0b0d12; --panel:#141821; --line:#232836; --fg:#e8e6e1; --muted:#9aa0ad; --accent:#ffc35c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 24px 72px; }
+  header { display:flex; gap:24px; align-items:center; }
+  header img { width:96px; height:96px; flex:none; }
+  h1 { font-size: 44px; margin: 0; letter-spacing:-0.5px; }
+  .tag { color: var(--muted); margin: 4px 0 0; font-size: 19px; }
+  .cta { display:flex; gap:12px; flex-wrap:wrap; margin:32px 0 8px; }
+  .btn { display:inline-block; padding:11px 20px; border-radius:8px; text-decoration:none; font-weight:600; }
+  .btn.primary { background:var(--accent); color:#16130c; }
+  .btn.ghost { border:1px solid var(--line); color:var(--fg); }
+  .note { color:var(--muted); font-size:14px; }
+  h2 { font-size: 24px; margin: 48px 0 12px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  ol li { margin: 6px 0; }
+  code, pre { font-family: "Cascadia Code", Consolas, monospace; font-size: 14px; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; overflow-x:auto; }
+  kbd { background:var(--panel); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:14px; }
+  a { color: var(--accent); }
+  footer { margin-top:56px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="Hush icon: a dark screen with a small glowing dot">
+    <div>
+      <h1>Hush</h1>
+      <p class="tag">Black out every screen. Your automations keep running.</p>
+    </div>
+  </header>
+
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/LuggageWizard/hush/archive/refs/heads/main.zip">Download for Windows</a>
+    <a class="btn ghost" href="https://github.com/LuggageWizard/hush">Source on GitHub</a>
+  </div>
+  <p class="note">Free and open source (MIT). Needs Python 3.10+; nothing else to install.</p>
+
+  <h2>Why Hush</h2>
+  <div class="grid">
+    <div class="card"><h3>Every monitor goes black</h3><p>Portrait screens and screens left of or above the main one included.</p></div>
+    <div class="card"><h3>Automation keeps working</h3><p>The black screens are click-through and never take focus, so scripted clicks and typing still reach your apps.</p></div>
+    <div class="card"><h3>Only a person wakes it</h3><p>Input sent by scripts and macros is ignored. A real click or key press wakes the screens, and that press doesn't leak into your apps.</p></div>
+    <div class="card"><h3>Invisible to screenshots</h3><p>Automations that read the screen still see your apps, not black.</p></div>
+    <div class="card"><h3>Stays awake</h3><p>Optionally keeps Windows from sleeping while long jobs run.</p></div>
+    <div class="card"><h3>Never locked out</h3><p>Emergency exit hotkey <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>, an auto-wake timer, and <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Del</kbd> always work.</p></div>
+  </div>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Install <a href="https://www.python.org/downloads/">Python 3.10 or newer</a> (tick “Add python.exe to PATH”).</li>
+    <li>Download Hush and unzip it somewhere permanent.</li>
+    <li>Right-click <code>scripts\install-start-menu.ps1</code> → <b>Run with PowerShell</b>.</li>
+    <li>Open <b>Hush</b> from the Start menu, click <b>Hush…</b>, then <b>OK</b>.</li>
+  </ol>
+
+  <h2>Command line</h2>
+<pre>python -m hush --now                      go dark right away
+python -m hush --now --delay 5s --max 2h  wait 5 s, wake by itself after 2 hours
+python -m hush --now --hotkey ctrl+alt+q  different emergency exit
+python -m hush --list-monitors            show the monitors Hush will cover
+python -m hush --help                     all options</pre>
+
+  <footer>Hush is made by LuggageWizard · <a href="https://github.com/LuggageWizard/hush/blob/main/LICENSE">MIT license</a></footer>
+</main>
+</body>
+</html>

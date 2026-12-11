@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Hush: a dark screen with a small glowing dot">
+  <title>Hush</title>
+  <defs>
+    <radialGradient id="glow" cx="128" cy="110" r="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffbe5c" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#ffbe5c" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffbe5c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="114" y="189" width="28" height="31" fill="#2e3340"/>
+  <rect x="74" y="216" width="108" height="16" rx="8" fill="#2e3340"/>
+  <rect x="13" y="28" width="230" height="164" rx="18" fill="#3a404f"/>
+  <rect x="24" y="39" width="208" height="142" rx="11" fill="#07090e"/>
+  <rect x="24" y="39" width="208" height="142" rx="11" fill="url(#glow)"/>
+  <circle cx="128" cy="110" r="12.8" fill="#ffe4a0"/>
+</svg>
