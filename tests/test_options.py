@@ -25,7 +25,7 @@ class DurationTests(unittest.TestCase):
             parse_duration("never")
 
     def test_rejects_garbage(self):
-        for bad in ("soon", "5x", "-5", "m5", "", "5 parsecs"):
+        for bad in ("soon", "5x", "-5", "m5", "", "5 parsecs", "1,5 hours", "1h30", "10m 5"):
             with self.assertRaises(ValueError, msg=bad):
                 parse_duration(bad)
         with self.assertRaises(ValueError):
@@ -53,7 +53,8 @@ class HotkeyTests(unittest.TestCase):
         self.assertEqual(str(parse_hotkey("control+esc")), "Ctrl+Escape")
 
     def test_rejects_bad_hotkeys(self):
-        for bad in ("h", "shift+h", "ctrl+alt", "ctrl+h+j", "ctrl+ctrl+h", "ctrl+banana", "ctrl++h", "ctrl+f25", ""):
+        for bad in ("h", "shift+h", "ctrl+alt", "ctrl+h+j", "ctrl+ctrl+h", "ctrl+banana", "ctrl++h", "ctrl+f25", "",
+                    "ctrl+pause", "ctrl+break", "ctrl+²", "ctrl+é"):
             with self.assertRaises(ValueError, msg=bad):
                 parse_hotkey(bad)
 
@@ -77,6 +78,11 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(o.max_duration, 600)
         self.assertFalse(o.keep_awake)
         self.assertEqual(Options.from_dict("not a dict"), Options())
+
+    def test_from_dict_rejects_booleans_and_strings_for_times(self):
+        o = Options.from_dict({"max_duration": True, "delay": "5", "grace": False})
+        self.assertEqual(o, Options())
+        self.assertIsNone(Options.from_dict({"max_duration": None}).max_duration)
 
 
 class SettingsFileTests(unittest.TestCase):

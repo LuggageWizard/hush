@@ -107,13 +107,26 @@ def log_line(result: WakeResult, when: _dt.datetime | None = None) -> str:
 
 
 def append_log(path, line: str, keep: int = 500) -> None:
-    """Append one line to a small log file, keeping only the newest `keep` lines."""
+    """Add one line to Hush's own small log, keeping only the newest `keep` lines.
+
+    Only for Hush's log in its settings folder: it rewrites the file (atomically).
+    Use append_line for a file the user named.
+    """
+    import os
     from pathlib import Path
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         lines = []
     lines = (lines + [line])[-keep:]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def append_line(path, line: str) -> None:
+    """Append one line to a file without touching what is already there."""
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(line + "\n")

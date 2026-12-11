@@ -40,8 +40,9 @@ def parse_duration(text, allow_never: bool = False):
         return 0.0
     if not s:
         raise ValueError("enter a time such as 5s, 10m or 1h")
-    total, pos = 0.0, 0
-    s = s.replace(",", " ")
+    if "," in s:
+        raise ValueError(f"can't read the time {text!r}; use a dot for decimals (1.5h) and no commas")
+    total, pos, parts = 0.0, 0, 0
     while pos < len(s):
         if s[pos] == " ":
             pos += 1
@@ -49,11 +50,14 @@ def parse_duration(text, allow_never: bool = False):
         m = _PART.match(s, pos)
         if not m or m.end() == pos:
             raise ValueError(f"can't read the time {text!r}; use something like 5s, 10m or 1h30m")
-        number, unit = float(m.group(1)), m.group(2) or "s"
+        number, unit = float(m.group(1)), m.group(2)
+        if not unit and parts:
+            raise ValueError(f"the time {text!r} needs a unit after every number, e.g. 1h30m")
+        unit = unit or "s"
         if unit not in _UNITS:
             raise ValueError(f"unknown time unit {unit!r} in {text!r}; use s, m or h")
         total += number * _UNITS[unit]
-        pos = m.end()
+        pos, parts = m.end(), parts + 1
     return total
 
 
@@ -90,7 +94,7 @@ _KEY_ALIASES = {"del": "delete", "ins": "insert", "pgup": "pageup", "pgdn": "pag
 
 
 def _is_key(name: str) -> bool:
-    if len(name) == 1 and (name.isalpha() and name.isascii() or name.isdigit()):
+    if len(name) == 1 and name.isascii() and name.isalnum():
         return True
     if re.fullmatch(r"f([1-9]|1[0-9]|2[0-4])", name):
         return True
@@ -128,6 +132,8 @@ def parse_hotkey(text: str) -> Hotkey:
         raise ValueError(f"the hotkey {text!r} needs exactly one key besides ctrl/alt/shift/win")
     if not mods & {"ctrl", "alt", "win"}:
         raise ValueError(f"the hotkey {text!r} needs ctrl, alt or win, so normal typing can't trigger it")
+    if keys[0] == "pause" and "ctrl" in mods:
+        raise ValueError("Windows sends Ctrl+Pause as Break, so it can't be a hotkey; pick another key")
     return Hotkey(frozenset(mods), keys[0])
 
 
@@ -173,7 +179,9 @@ class Options:
                 continue
             try:
                 candidate = replace(opts, **{f.name: data[f.name]})
-                if f.name in ("delay", "grace") and isinstance(data[f.name], bool):
+                value = data[f.name]
+                if f.name in ("delay", "grace", "max_duration") and value is not None \
+                        and (isinstance(value, bool) or not isinstance(value, (int, float))):
                     raise ValueError
                 candidate.validate()
             except (TypeError, ValueError):

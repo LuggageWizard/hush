@@ -111,7 +111,6 @@ WM_RBUTTONDOWN, WM_RBUTTONUP = 0x204, 0x205
 WM_MBUTTONDOWN, WM_MBUTTONUP = 0x207, 0x208
 WM_XBUTTONDOWN, WM_XBUTTONUP = 0x20B, 0x20C
 WM_TIMER, WM_HOTKEY, WM_NCHITTEST, WM_MOUSEACTIVATE = 0x113, 0x312, 0x84, 0x21
-WM_DISPLAYCHANGE = 0x7E
 WM_APP_WAKE = 0x8000 + 1
 HTTRANSPARENT, MA_NOACTIVATE = -1, 3
 WS_POPUP = 0x80000000
@@ -379,6 +378,8 @@ class _Overlay:
             self.session = Session(self.options, time.monotonic())
             self._install_hooks()
             timer = SetTimer(None, 0, 50, None)
+            if not timer:  # without ticks nothing could end the hush
+                raise ctypes.WinError(ctypes.get_last_error())
             if on_ready:
                 on_ready(overlay_rects(self.monitors))
 
@@ -392,8 +393,6 @@ class _Overlay:
                     self.session.on_hotkey(time.monotonic())
                 elif msg.message == WM_APP_WAKE:
                     self._hide_windows()
-                elif msg.message == WM_DISPLAYCHANGE:
-                    pass  # picked up by the next monitor check
                 else:
                     TranslateMessage(ctypes.byref(msg))
                     DispatchMessageW(ctypes.byref(msg))

@@ -53,7 +53,8 @@ class WakePolicyTests(unittest.TestCase):
     def test_key_autorepeat_after_wake_stays_swallowed(self):
         self.p.decide(ev(Kind.KEY_DOWN, 105, code=0x20))
         self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 105.03, code=0x20)), Decision(swallow=True))
-        self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 105.05, code=0x21)), Decision())
+        # another new key pressed while the hush ends is swallowed as well
+        self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 105.05, code=0x21)), Decision(swallow=True))
 
     def test_finished_waits_for_release_or_timeout(self):
         self.assertFalse(self.p.finished(200))
@@ -64,6 +65,30 @@ class WakePolicyTests(unittest.TestCase):
         p2.decide(ev(Kind.KEY_DOWN, 105, code=0x41))
         p2.decide(ev(Kind.KEY_UP, 105.1, code=0x41))
         self.assertTrue(p2.finished(105.1))
+
+    def test_rest_of_a_chord_is_swallowed_too(self):
+        # pressing Ctrl+Alt+Shift+H: Ctrl wakes, the others mustn't reach apps
+        ctrl, alt, shift, h = 0x11, 0x12, 0x10, 0x48
+        self.assertTrue(self.p.decide(ev(Kind.KEY_DOWN, 105.00, code=ctrl)).wake)
+        for t, k in ((105.02, alt), (105.04, shift), (105.06, h)):
+            self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, t, code=k)), Decision(swallow=True))
+        for t, k in ((105.1, h), (105.12, shift), (105.14, alt), (105.16, ctrl)):
+            self.assertEqual(self.p.decide(ev(Kind.KEY_UP, t, code=k)), Decision(swallow=True))
+        self.assertTrue(self.p.finished(105.16))
+
+    def test_key_held_since_before_grace_never_sticks(self):
+        shift = 0x10
+        self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 100.1, code=shift)), Decision())  # in grace
+        d = self.p.decide(ev(Kind.KEY_DOWN, 100.9, code=shift))  # auto-repeat after grace
+        self.assertEqual(d, Decision(wake=True, swallow=False))
+        self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 100.95, code=shift)), Decision())
+        self.assertEqual(self.p.decide(ev(Kind.KEY_UP, 101.0, code=shift)), Decision())  # release reaches apps
+        self.assertTrue(self.p.finished(101.0))
+
+    def test_key_released_during_grace_can_wake_later(self):
+        self.p.decide(ev(Kind.KEY_DOWN, 100.1, code=13))
+        self.p.decide(ev(Kind.KEY_UP, 100.2, code=13))
+        self.assertEqual(self.p.decide(ev(Kind.KEY_DOWN, 103, code=13)), Decision(wake=True, swallow=True))
 
     def test_swallow_can_be_turned_off(self):
         p = WakePolicy(0, grace=0, swallow=False)

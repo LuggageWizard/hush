@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,7 +6,8 @@ from pathlib import Path
 from hush.core.layout import Rect, covers, layout_changed, overlay_rects, union_bounds
 from hush.core.options import Options
 from hush.core.policy import LEFT, InputEvent, Kind
-from hush.core.session import ERROR, HOTKEY, INPUT, TIMEOUT, Session, WakeResult, append_log, log_line
+from hush.core.session import (ERROR, HOTKEY, INPUT, TIMEOUT, Session, WakeResult, append_line,
+                               append_log, log_line)
 
 MAIN = Rect(0, 0, 2560, 1440)
 PORTRAIT_LEFT = Rect(-1080, -480, 0, 1440)  # a portrait monitor left of the main one
@@ -105,6 +107,22 @@ class LogTests(unittest.TestCase):
             for i in range(7):
                 append_log(path, f"line {i}", keep=3)
             self.assertEqual(path.read_text(encoding="utf-8").splitlines(), ["line 4", "line 5", "line 6"])
+
+    def test_own_log_survives_non_utf8_content(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "hush.log"
+            path.write_bytes(b"old \xff\xfe line\n")
+            append_log(path, "new")
+            self.assertEqual(path.read_text(encoding="utf-8").splitlines()[-1], "new")
+
+    def test_user_log_is_only_appended_to(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "mine.log"
+            path.write_bytes(b"".join(b"line %d\n" % i for i in range(800)) + b"\xff\n")
+            append_line(path, "new")
+            data = path.read_bytes()
+            self.assertTrue(data.startswith(b"line 0\n"))
+            self.assertTrue(data.endswith(b"\xff\nnew" + os.linesep.encode()))
 
     def test_log_line_includes_warnings(self):
         line = log_line(WakeResult(INPUT, "key press", 61, warnings=["w1"]))

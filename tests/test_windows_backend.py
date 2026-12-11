@@ -43,11 +43,13 @@ class TranslateTests(unittest.TestCase):
         self.assertEqual(mods, w.MOD_CONTROL | w.MOD_ALT | w.MOD_SHIFT | w.MOD_NOREPEAT)
         self.assertEqual(vk, ord("H"))
         self.assertEqual(w.hotkey_codes(parse_hotkey("win+f12"))[1], 0x7B)
-        self.assertEqual(w.hotkey_codes(parse_hotkey("ctrl+pause"))[1], 0x13)
+        self.assertEqual(w.hotkey_codes(parse_hotkey("alt+pause"))[1], 0x13)
         self.assertEqual(w.hotkey_codes(parse_hotkey("ctrl+7"))[1], ord("7"))
 
     def test_list_monitors_returns_real_rects(self):
-        for r in w.WindowsBackend().list_monitors():
+        rects = w.WindowsBackend().list_monitors()
+        self.assertTrue(rects)
+        for r in rects:
             self.assertGreater(r.width, 0)
             self.assertGreater(r.height, 0)
 

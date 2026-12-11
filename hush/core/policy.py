@@ -8,7 +8,10 @@ Rules:
     short grace period right after the screens went dark (so the click or the
     Enter key that started Hush can't end it at once).
   * The press that wakes the screens is swallowed, along with its release, so
-    it doesn't also click or type into the app underneath.
+    it doesn't also click or type into the app underneath. So are any other
+    presses made while the hush is ending (the rest of a key chord).
+  * A key that was already down for other apps when the screens went dark is
+    never swallowed, so it can't get stuck down.
 """
 
 from __future__ import annotations
@@ -72,6 +75,7 @@ class WakePolicy:
         self.woke_at: float | None = None
         self.wake_event: InputEvent | None = None
         self._pending: set[tuple[str, int]] = set()  # swallowed presses awaiting release
+        self._held: set[tuple[str, int]] = set()     # presses that reached apps, not yet released
 
     def decide(self, event: InputEvent) -> Decision:
         if event.injected:
@@ -82,25 +86,38 @@ class WakePolicy:
             if key in self._pending:
                 self._pending.discard(key)
                 return Decision(swallow=True)
+            self._held.discard(key)
             return PASS
 
         if event.kind not in _DOWN:
             return PASS  # mouse movement and the wheel never wake
 
         key = (_DOWN[event.kind], event.code)
+        # A key that was already down for other apps (pressed before or during
+        # the grace period) keeps passing through, repeat and release included,
+        # so it can never be left stuck down.
+        can_swallow = self.swallow and key not in self._held
+
         if self.awake:
-            # Key auto-repeat of the swallowed wake key stays swallowed.
-            return Decision(swallow=True) if key in self._pending else PASS
+            # Until the hush has fully ended, swallow every new press too, so the
+            # rest of a key chord (e.g. the emergency hotkey) doesn't leak into apps.
+            if key in self._pending or can_swallow:
+                self._pending.add(key)
+                return Decision(swallow=True)
+            return PASS
 
         if event.time - self.started_at < self.grace:
+            self._held.add(key)
             return PASS
 
         self.awake = True
         self.woke_at = event.time
         self.wake_event = event
-        if self.swallow:
+        if can_swallow:
             self._pending.add(key)
-        return Decision(wake=True, swallow=self.swallow)
+        else:
+            self._held.add(key)
+        return Decision(wake=True, swallow=can_swallow)
 
     def finished(self, now: float) -> bool:
         """True once awake and the swallowed press was released (or we gave up waiting)."""

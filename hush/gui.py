@@ -9,7 +9,7 @@ from pathlib import Path
 from hush import APP_NAME, AUTHOR, __version__
 from hush.core.options import (Options, format_duration, parse_duration, parse_hotkey,
                                save_settings)
-from hush.core.session import ERROR, append_log, log_line
+from hush.core.session import ERROR, WakeResult, append_line, append_log, log_line
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 DELAY_CHOICES = ["right away", "3 seconds", "5 seconds", "10 seconds", "30 seconds"]
@@ -40,7 +40,7 @@ def confirm_text(options: Options, screens: int) -> str:
     return "\n".join(lines)
 
 
-def run_gui(options: Options, backend_factory, settings_path, log_path) -> int:
+def run_gui(options: Options, backend_factory, settings_path, log_path, extra_log=None) -> int:
     _set_app_id()
     import tkinter as tk
     from tkinter import messagebox, ttk
@@ -154,13 +154,21 @@ def run_gui(options: Options, backend_factory, settings_path, log_path) -> int:
         return new.validate()
 
     def run_now(opts, screens):
-        result = backend.run_overlay(opts)
+        result = None
         try:
-            append_log(log_path, log_line(result))
-        except OSError:
-            pass
-        root.deiconify()
-        root.lift()
+            result = backend.run_overlay(opts)
+            line = log_line(result)
+            for path, write in ((log_path, append_log), (extra_log, append_line)):
+                if path:
+                    try:
+                        write(path, line)
+                    except Exception:
+                        pass
+        except Exception as exc:  # never leave the window hidden
+            result = WakeResult(ERROR, f"{type(exc).__name__}: {exc}")
+        finally:
+            root.deiconify()
+            root.lift()
         status_var.set(result.summary() if not result.warnings
                        else result.summary() + "\n" + "; ".join(result.warnings))
         if result.reason == ERROR:

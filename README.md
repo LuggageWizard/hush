@@ -82,7 +82,9 @@ You can't get locked out:
    stops delivering input to Hush. Hush refuses to start if another app already owns
    that hotkey.
 3. **Auto-wake** ends a hush after the time you set.
-4. **Ctrl+Alt+Delete** always works: open Task Manager and end *Python* / *pythonw*.
+4. **Ctrl+Alt+Delete** always shows its menu above Hush; choose **Sign out** (or the
+   power button → **Restart**) as a last resort. Task Manager opened from there stays
+   *behind* the black screens, so it won't help.
 
 ## How it works
 

@@ -7,7 +7,7 @@ import time
 
 from hush.core.options import (build_parser, load_settings, log_file, options_from_args,
                                parse_hotkey, settings_file)
-from hush.core.session import ERROR, append_log, log_line
+from hush.core.session import ERROR, append_line, append_log, log_line
 from hush.platforms import UnsupportedPlatformError, get_backend
 
 
@@ -32,8 +32,9 @@ def main(argv=None, backend_factory=get_backend, sleep=time.sleep, settings_path
         parser.error(str(exc))
 
     if not (args.now or args.list_monitors):
+        # Without --now, flags only pre-fill the window; --log still applies.
         from hush.gui import run_gui
-        return run_gui(options, backend_factory, settings_path, log_path)
+        return run_gui(options, backend_factory, settings_path, log_path, extra_log=args.log)
 
     try:
         backend = backend_factory()
@@ -58,10 +59,12 @@ def main(argv=None, backend_factory=get_backend, sleep=time.sleep, settings_path
 
     result = backend.run_overlay(options, on_ready=ready)
     line = log_line(result)
-    for path in filter(None, [log_path, args.log]):
+    for path, write in ((log_path, append_log), (args.log, append_line)):
+        if not path:
+            continue
         try:
-            append_log(path, line)
-        except OSError as exc:
+            write(path, line)
+        except (OSError, ValueError) as exc:
             _say(f"hush: couldn't write the log {path}: {exc}", stderr or sys.stderr)
     _say(result.summary(), stdout if result.reason != ERROR else (stderr or sys.stderr))
     for w in result.warnings:
