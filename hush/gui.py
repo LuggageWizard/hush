@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from hush import APP_NAME, AUTHOR, __version__
+from hush.checkbox import checkbox_pixels, tk_rows
 from hush.core.options import (Options, format_duration, parse_duration, parse_hotkey,
                                save_settings)
 from hush.core.session import ERROR, WakeResult, append_line, append_log, log_line
@@ -26,6 +27,26 @@ def _set_app_id() -> None:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("LuggageWizard.Hush")
         except Exception:
             pass
+
+
+def _use_checkmarks(tk, root, style) -> None:
+    """Give the checkboxes a checkmark; the clam theme's own mark is a cross."""
+    size = max(16, round(root.winfo_fpixels("1i") / 6))
+    pictures = []
+    for checked, fill, border in ((False, BG, MUTED), (True, ACCENT, ACCENT)):
+        picture = tk.PhotoImage(master=root, width=size, height=size)
+        picture.put(tk_rows(checkbox_pixels(size, checked, around=PANEL, fill=fill,
+                                            border=border, mark="#16130c")))
+        pictures.append(picture)
+    root._checkbox_pictures = pictures  # keep references, or Tk drops the pictures
+    off, on = pictures
+    style.element_create("Hush.indicator", "image", off, ("selected", on),
+                         width=size + 8, sticky="w")
+    style.layout("Panel.TCheckbutton", [
+        ("Checkbutton.padding", {"sticky": "nswe", "children": [
+            ("Hush.indicator", {"side": "left", "sticky": ""}),
+            ("Checkbutton.focus", {"side": "left", "sticky": "w", "children": [
+                ("Checkbutton.label", {"sticky": "nswe"})]})]})])
 
 
 def confirm_text(options: Options, screens: int) -> str:
@@ -79,6 +100,10 @@ def run_gui(options: Options, backend_factory, settings_path, log_path, extra_lo
     style.configure("Panel.TLabel", background=PANEL)
     style.configure("Panel.TCheckbutton", background=PANEL, foreground=FG)
     style.map("Panel.TCheckbutton", background=[("active", PANEL)])
+    try:
+        _use_checkmarks(tk, root, style)
+    except tk.TclError:
+        pass  # the theme's own checkboxes still work
     style.configure("TCombobox", fieldbackground=BG, background=PANEL, foreground=FG, arrowcolor=FG)
     style.map("TCombobox", fieldbackground=[("readonly", BG)], foreground=[("readonly", FG)])
     style.configure("TEntry", fieldbackground=BG, foreground=FG, insertcolor=FG)
