@@ -24,7 +24,16 @@ Windows code so Mac and Linux can be added later.
 - **Emergency exit hotkey** (default **Ctrl+Alt+Shift+H**) and optional **auto-wake** timer.
 - A small options window with a confirm step, plus a command line for scripts.
 
-## Install
+## Download Hush.exe
+
+Download `Hush.exe` from the
+[latest release](https://github.com/LuggageWizard/hush/releases/latest) and double-click
+it. There's nothing to install, and you don't need Python.
+
+Windows may show "Windows protected your PC" because the file isn't code-signed. Click
+**More info**, then **Run anyway**.
+
+## Install from source
 
 You need [Python 3.10 or newer](https://www.python.org/downloads/) for Windows
 (tick "Add python.exe to PATH" in the installer). Hush uses only Python's standard
@@ -136,6 +145,13 @@ python tools\make_icon.py                       # redraw hush\assets\hush.ico an
 ```
 
 Tests run on Windows in GitHub Actions on every push.
+
+To build the single-file `dist\Hush.exe`, run this in the Hush folder:
+
+```powershell
+python -m pip install pyinstaller
+python -m PyInstaller --onefile --windowed --name Hush --icon hush\assets\hush.ico --add-data "hush\assets;hush\assets" --paths . hush\cli.py
+```
 
 ## License
 
