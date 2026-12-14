@@ -152,6 +152,7 @@ class Options:
     hotkey: str = "ctrl+alt+shift+h"  # emergency exit
     keep_awake: bool = True           # stop the PC sleeping while hushed
     hide_from_capture: bool = True    # leave the black screens out of screenshots
+    monitors_off: bool = True         # put the monitors themselves into standby
 
     def validate(self) -> "Options":
         if not 0 <= self.delay <= MAX_DELAY:
@@ -161,8 +162,9 @@ class Options:
         if not 0 <= self.grace <= MAX_GRACE:
             raise ValueError("the grace period must be between 0 and 10 seconds")
         parse_hotkey(self.hotkey)
-        if not isinstance(self.keep_awake, bool) or not isinstance(self.hide_from_capture, bool):
-            raise ValueError("keep_awake and hide_from_capture must be true or false")
+        for name in ("keep_awake", "hide_from_capture", "monitors_off"):
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"{name} must be true or false")
         return self
 
     def to_dict(self) -> dict:
@@ -259,6 +261,11 @@ def build_parser() -> argparse.ArgumentParser:
                      help="leave the black screens out of screenshots and recordings (default)")
     cap.add_argument("--show-in-screenshots", dest="hide_from_capture", action="store_false",
                      help="let screenshots and recordings see the black screens")
+    power = p.add_mutually_exclusive_group()
+    power.add_argument("--monitors-off", dest="monitors_off", action="store_true", default=None,
+                       help="put the monitors into standby while hushed, over DDC/CI (default)")
+    power.add_argument("--keep-monitors-on", dest="monitors_off", action="store_false",
+                       help="only show black; leave the monitors' power and brightness alone")
     p.add_argument("--list-monitors", action="store_true", help="list the monitors Hush will cover, then exit")
     p.add_argument("--log", metavar="FILE", help="also append the wake reason to this file")
     p.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
@@ -282,4 +289,6 @@ def options_from_args(args, base: Options | None = None) -> Options:
         changes["keep_awake"] = args.keep_awake
     if args.hide_from_capture is not None:
         changes["hide_from_capture"] = args.hide_from_capture
+    if args.monitors_off is not None:
+        changes["monitors_off"] = args.monitors_off
     return replace(opts, **changes).validate()

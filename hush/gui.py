@@ -56,6 +56,9 @@ def confirm_text(options: Options, screens: int) -> str:
              "To wake: click or press any key.",
              f"Emergency exit: {hotkey}.",
              "Automation input (scripts, macros) won't wake the screens."]
+    if options.monitors_off:
+        lines += ["", "The monitors will turn off too, and take a few seconds to come back.",
+                  "If one stays dark after waking, press its power button."]
     if options.max_duration:
         lines.append(f"Auto-wake after {format_duration(options.max_duration)}.")
     return "\n".join(lines)
@@ -145,6 +148,7 @@ def run_gui(options: Options, backend_factory, settings_path, log_path, extra_lo
     hotkey_var = tk.StringVar(value=str(parse_hotkey(options.hotkey)))
     awake_var = tk.BooleanVar(value=options.keep_awake)
     capture_var = tk.BooleanVar(value=options.hide_from_capture)
+    power_var = tk.BooleanVar(value=options.monitors_off)
 
     row_label("Go dark", 0)
     ttk.Combobox(panel, textvariable=delay_var, values=DELAY_CHOICES, width=16).grid(row=0, column=1, sticky="w")
@@ -158,6 +162,10 @@ def run_gui(options: Options, backend_factory, settings_path, log_path, extra_lo
                     variable=capture_var, style="Panel.TCheckbutton").grid(row=4, column=0, columnspan=2, sticky="w")
     ttk.Label(panel, text="(so automations that read the screen still see your apps)",
               style="Muted.TLabel", background=PANEL).grid(row=5, column=0, columnspan=2, sticky="w", padx=(22, 0))
+    ttk.Checkbutton(panel, text="Turn the monitors off while hushed", variable=power_var,
+                    style="Panel.TCheckbutton").grid(row=6, column=0, columnspan=2, sticky="w", pady=(2, 0))
+    ttk.Label(panel, text="(no backlight glow; needs DDC/CI on in the monitor's menu)",
+              style="Muted.TLabel", background=PANEL).grid(row=7, column=0, columnspan=2, sticky="w", padx=(22, 0))
 
     ttk.Label(outer, text="Wake: a real click or key press. Input from scripts, macros\n"
                           "and remote-control tools won't wake the screens.",
@@ -175,7 +183,8 @@ def run_gui(options: Options, backend_factory, settings_path, log_path, extra_lo
                       max_duration=parse_duration(wake_var.get(), allow_never=True),
                       hotkey=str(parse_hotkey(hotkey_var.get())).lower(),
                       keep_awake=bool(awake_var.get()),
-                      hide_from_capture=bool(capture_var.get()))
+                      hide_from_capture=bool(capture_var.get()),
+                      monitors_off=bool(power_var.get()))
         return new.validate()
 
     def run_now(opts, screens):

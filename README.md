@@ -13,6 +13,9 @@ Windows code so Mac and Linux can be added later.
 
 - Covers **every monitor** with a pure black window, including portrait monitors
   and ones placed left of or above the main screen.
+- **Turns the monitors off too** (on by default), so there's no backlight glow. A monitor
+  that can't be switched off this way gets its brightness set to 0 instead, then put back
+  when you wake it. See [Turning the monitors off](#turning-the-monitors-off).
 - **Automation keeps working underneath.** The black windows are click-through and
   never take focus, so scripted clicks and typing still reach your apps.
 - **Hidden from screenshots** (on by default). Automations that read the screen still
@@ -65,6 +68,7 @@ click **OK**. To wake the screens, click or press any key.
 | Emergency exit | The hotkey that always ends Hush (needs Ctrl, Alt or Win) |
 | Keep the PC awake | Stops Windows sleeping or turning the monitors off while hushed |
 | Hide from screenshots | Leaves the black screens out of screenshots and recordings |
+| Turn the monitors off | Puts each monitor into standby while hushed, or dims it if it has no standby |
 
 **Command line** (no window, no confirm step; starts from the settings saved in the window):
 
@@ -74,6 +78,7 @@ python -m hush --now --delay 5s --max 2h  wait 5 s, wake by itself after 2 hours
 python -m hush --now --hotkey ctrl+alt+q  use a different emergency exit
 python -m hush --now --allow-sleep        let the PC sleep as usual
 python -m hush --now --show-in-screenshots
+python -m hush --now --keep-monitors-on   only show black; leave the monitors' power alone
 python -m hush --list-monitors            show the monitors Hush will cover
 python -m hush --now --log hush.txt       also write the wake reason to a file
 python -m hush --help                     all options
@@ -81,6 +86,28 @@ python -m hush --help                     all options
 
 Times accept `30`, `30s`, `5m`, `1h30m`, `2 hours` and so on. Every hush adds one
 line to `%APPDATA%\Hush\hush.log` saying how it ended.
+
+## Turning the monitors off
+
+A black picture still glows, because the monitor's backlight stays on. So Hush also asks
+each monitor to go into standby, using DDC/CI, the control channel in the video cable.
+
+- If a monitor can't do standby, Hush sets its **brightness to 0** instead. That is dim,
+  not fully dark. The old brightness comes back on wake.
+- After a wake, the monitors can take a few seconds to light up.
+- If a monitor does neither, look for **DDC/CI** in its own on-screen menu and turn it on.
+  Some TVs, docks and adapters don't pass DDC/CI through.
+- If a monitor stays dark after waking, press its power button.
+- To leave the monitors alone, untick **Turn the monitors off while hushed**, or use
+  `--keep-monitors-on`.
+
+Tested on two monitors, with a 60-second hush. Both came back at their old brightness,
+and Windows didn't move any windows.
+
+| Monitor | Result |
+| --- | --- |
+| Dell U2419H | Fully dark (standby) |
+| ASUS VG27AQ5A | Dim, not fully dark: it doesn't list standby among its DDC/CI power modes |
 
 ## Safety exit
 
@@ -104,12 +131,13 @@ You can't get locked out:
 | Hidden from capture | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` (Windows 10 2004+) |
 | Staying in charge | Hooks reinstalled every 5 s; windows kept on top every second; monitors re-checked every 2 s |
 | Keep awake | `SetThreadExecutionState` |
+| Monitors off | DDC/CI through `dxva2.dll`: power mode (VCP `D6`) to standby, or brightness (VCP `10`) to 0. Runs on its own thread, so a slow monitor can't hold up input |
 
 Code layout:
 
 ```text
-hush/core/        platform-neutral: wake rules, options, monitor layout, session timing
-hush/platforms/   one backend per OS (windows.py today) behind a small interface (base.py)
+hush/core/        platform-neutral: wake rules, options, monitor layout and power, session timing
+hush/platforms/   one backend per OS (windows.py and windows_ddc.py today) behind a small interface (base.py)
 hush/gui.py       the options window (tkinter)
 hush/cli.py       command line
 tools/            icon generator
@@ -121,7 +149,8 @@ To add Mac or Linux, implement `hush.platforms.base.Backend` (`list_monitors`,
 
 ## Limits
 
-- The mouse pointer stays visible over the black screens.
+- The mouse pointer stays visible over the black screens (on a monitor that is only dimmed).
+- Some monitors can only be dimmed, not turned off.
 - Input from remote-desktop tools and the on-screen keyboard counts as automation,
   so it won't wake the screens; use the emergency hotkey or auto-wake.
 - Some Windows UI (the Start menu, notifications) can still appear on top.
@@ -131,7 +160,7 @@ To add Mac or Linux, implement `hush.platforms.base.Backend` (`list_monitors`,
 
 I leave long automations running on my PC, and I wanted the monitors dark while
 they work: no glow in the room and nothing on screen for anyone walking past.
-Turning the monitors off or locking the PC can interrupt that kind of work, and
+Letting Windows turn the monitors off or locking the PC can interrupt that kind of work, and
 ordinary screen blankers wake up on any input, including the automation's own
 clicks. Hush blacks
 everything out, ignores the automation's input, and still wakes the moment

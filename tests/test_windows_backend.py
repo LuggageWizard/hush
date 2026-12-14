@@ -9,6 +9,7 @@ from hush.core.policy import LEFT, MIDDLE, RIGHT, X1, X2, Kind
 
 if sys.platform == "win32":
     from hush.platforms import windows as w
+    from hush.platforms import windows_ddc as ddc
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows only")
@@ -17,6 +18,8 @@ class TranslateTests(unittest.TestCase):
         ptr = ctypes.sizeof(ctypes.c_void_p)
         self.assertEqual(ctypes.sizeof(w.KBDLLHOOKSTRUCT), 24 if ptr == 8 else 20)
         self.assertEqual(ctypes.sizeof(w.MSLLHOOKSTRUCT), 32 if ptr == 8 else 24)
+        self.assertEqual(ctypes.sizeof(ddc.PHYSICAL_MONITOR), ptr + 256)
+        self.assertEqual(ctypes.sizeof(ddc.MONITORINFOEXW), 104)
 
     def test_real_and_injected_keys(self):
         real = w.keyboard_event(w.WM_KEYDOWN, 0x41, 0, 1.0)
@@ -52,6 +55,13 @@ class TranslateTests(unittest.TestCase):
         for r in rects:
             self.assertGreater(r.width, 0)
             self.assertGreater(r.height, 0)
+
+    def test_open_displays_only_looks(self):
+        displays = ddc.open_displays()  # may be empty, e.g. on a virtual machine
+        self.assertEqual(len({d.key for d in displays}), len(displays))
+        for d in displays:
+            d.close()
+            d.close()  # twice is fine
 
 
 if __name__ == "__main__":

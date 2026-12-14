@@ -65,7 +65,7 @@ class OptionsTests(unittest.TestCase):
 
     def test_validate_limits(self):
         for bad in (dict(delay=-1), dict(delay=4000), dict(max_duration=0.5), dict(grace=11),
-                    dict(hotkey="h"), dict(keep_awake="yes")):
+                    dict(hotkey="h"), dict(keep_awake="yes"), dict(monitors_off=1)):
             with self.assertRaises(ValueError, msg=bad):
                 Options(**bad).validate()
 
@@ -123,6 +123,13 @@ class CommandLineTests(unittest.TestCase):
                        "--grace", "1", "--allow-sleep", "--show-in-screenshots")
         self.assertEqual((o.delay, o.max_duration, o.hotkey, o.grace, o.keep_awake, o.hide_from_capture),
                          (5, 7200, "ctrl+alt+q", 1, False, False))
+
+    def test_monitors_off_is_on_by_default_and_can_be_switched(self):
+        self.assertTrue(self.parse().monitors_off)
+        self.assertFalse(self.parse("--keep-monitors-on").monitors_off)
+        self.assertTrue(self.parse("--monitors-off", base=Options(monitors_off=False)).monitors_off)
+        self.assertTrue(Options.from_dict({"delay": 1}).monitors_off)  # settings saved by 0.1.0
+        self.assertFalse(Options.from_dict({"monitors_off": False}).monitors_off)
 
     def test_max_never_clears_saved_value(self):
         self.assertIsNone(self.parse("--max", "never", base=Options(max_duration=60)).max_duration)

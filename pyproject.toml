@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hush-screens"
-version = "0.1.0"
+version = "0.2.0"
 description = "Black out every monitor while automations keep running; only a real click or key press wakes the screens."
 readme = "README.md"
 license = "MIT"

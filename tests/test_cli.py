@@ -109,6 +109,8 @@ class ConfirmTextTests(unittest.TestCase):
         self.assertIn("Emergency exit: Ctrl+Alt+Shift+H.", text)
         self.assertIn("Auto-wake after 1 hour.", text)
         self.assertIn("won't wake", text)
+        self.assertIn("monitors will turn off", text)
+        self.assertNotIn("monitors will turn off", confirm_text(Options(monitors_off=False), screens=2))
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ How it works:
     in the app underneath.
   * An emergency exit hotkey (RegisterHotKey) works even if Windows drops the
     hooks; the hooks are also reinstalled every few seconds.
+  * The monitors themselves go into standby over DDC/CI (windows_ddc.py), on a
+    separate thread so the hooks stay fast.
 """
 
 from __future__ import annotations
@@ -26,8 +28,10 @@ from ctypes import wintypes as wt
 from hush.core.layout import Rect, layout_changed, overlay_rects
 from hush.core.options import Hotkey, Options, parse_hotkey
 from hush.core.policy import LEFT, MIDDLE, RIGHT, X1, X2, InputEvent, Kind
+from hush.core.power import MonitorPower
 from hush.core.session import ERROR, Session, WakeResult
 from hush.platforms.base import Backend
+from hush.platforms.windows_ddc import open_displays
 
 if sys.platform != "win32":  # pragma: no cover
     raise ImportError("hush.platforms.windows only runs on Windows")
@@ -274,6 +278,7 @@ class _Overlay:
         self.session: Session | None = None
         self.warnings: list[str] = []
         self.hook_error: str | None = None
+        self.power: MonitorPower | None = None
         # Keep the callbacks alive for as long as the hooks exist.
         self._kb_proc = HOOKPROC(self._keyboard_hook)
         self._mouse_proc = HOOKPROC(self._mouse_hook)
@@ -359,6 +364,17 @@ class _Overlay:
     # ---- main loop
 
     def run(self, on_ready=None) -> WakeResult:
+        result = None
+        try:
+            result = self._run(on_ready)
+            return result
+        finally:  # the hooks are gone by now, so waiting for slow monitors can't hold up input
+            if self.power:
+                warnings = self.power.finish()
+                if result:
+                    result.warnings.extend(warnings)
+
+    def _run(self, on_ready=None) -> WakeResult:
         hotkey_registered = False
         timer = 0
         screens = 0
@@ -382,6 +398,9 @@ class _Overlay:
                 raise ctypes.WinError(ctypes.get_last_error())
             if on_ready:
                 on_ready(overlay_rects(self.monitors))
+            if self.options.monitors_off:
+                self.power = MonitorPower(open_displays)
+                self.power.start()
 
             msg = wt.MSG()
             while True:
@@ -403,6 +422,8 @@ class _Overlay:
                     self.session.on_error(time.monotonic(), "input hook failed: " +
                                           self.hook_error.strip().splitlines()[-1])
                 tick = self.session.tick(time.monotonic())
+                if tick.hide and self.power:
+                    self.power.wake()
                 if tick.hide and self.windows:
                     self._hide_windows()
                 if tick.quit:
@@ -426,6 +447,8 @@ class _Overlay:
                 return self.session.result(time.monotonic(), screens, self.warnings)
             return WakeResult(ERROR, detail, 0.0, screens, self.warnings)
         finally:
+            if self.power:
+                self.power.wake()
             self._remove_hooks()
             self._hide_windows()
             if timer:
